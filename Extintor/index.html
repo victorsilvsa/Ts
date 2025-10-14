@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Extintores - Ind.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            box-sizing: border-box;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2e2e2e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100%;
+            overflow-x: hidden;
+        }
+        
+        /* Correção para Kodular - Previne bugs de input */
+        .modal-content {
+            position: relative;
+            max-height: 85vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .input-container {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+        
+        .input-field {
+            background: rgba(46, 46, 46, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        
+        .input-field:focus {
+            border-color: #ff3c3c;
+            background: rgba(46, 46, 46, 1);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 60, 60, 0.1);
+        }
+        
+        /* Previne zoom no iOS */
+        .input-field, select, textarea {
+            font-size: 16px !important;
+        }
+        
+        .card-gradient {
+            background: linear-gradient(145deg, #2e2e2e, #1a1a1a);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .status-vencido { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .status-proximo { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .status-ok { background: linear-gradient(135deg, #27ae60, #2ecc71); }
+        
+        /* Botões com cores harmoniosas - Paleta moderna */
+        .btn-primary {
+            background: linear-gradient(135deg, #ff4757, #ff3742);
+            transition: all 0.3s ease;
+            border: none;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 71, 87, 0.4);
+            background: linear-gradient(135deg, #ff3742, #e73c3c);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #5352ed, #3742fa);
+            box-shadow: 0 4px 15px rgba(83, 82, 237, 0.3);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(83, 82, 237, 0.4);
+            background: linear-gradient(135deg, #3742fa, #2f3cfa);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #2ed573, #1dd1a1);
+            box-shadow: 0 4px 15px rgba(46, 213, 115, 0.3);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(46, 213, 115, 0.4);
+            background: linear-gradient(135deg, #1dd1a1, #00d2d3);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffa502, #ff6348);
+            box-shadow: 0 4px 15px rgba(255, 165, 2, 0.3);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 165, 2, 0.4);
+            background: linear-gradient(135deg, #ff6348, #ff4757);
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #70a1ff, #5352ed);
+            box-shadow: 0 4px 15px rgba(112, 161, 255, 0.3);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(112, 161, 255, 0.4);
+            background: linear-gradient(135deg, #5352ed, #3742fa);
+        }
+        
+        .btn-purple {
+            background: linear-gradient(135deg, #a55eea, #8854d0);
+            box-shadow: 0 4px 15px rgba(165, 94, 234, 0.3);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-purple:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(165, 94, 234, 0.4);
+            background: linear-gradient(135deg, #8854d0, #7c4dff);
+        }
+        
+        /* Botão de manutenção especial */
+        .btn-maintenance {
+            background: linear-gradient(135deg, #70a1ff, #5352ed);
+            box-shadow: 0 4px 15px rgba(112, 161, 255, 0.3);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-maintenance:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(112, 161, 255, 0.4);
+            background: linear-gradient(135deg, #5352ed, #3742fa);
+        }
+        
+        .btn-maintenance-active {
+            background: linear-gradient(135deg, #ffa502, #ff6348);
+            box-shadow: 0 4px 15px rgba(255, 165, 2, 0.3);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-maintenance-active:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 165, 2, 0.4);
+            background: linear-gradient(135deg, #ff6348, #ff4757);
+        }
+        
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        /* Cards melhorados */
+        .extintor-card {
+            background: linear-gradient(145deg, #2e2e2e, #1a1a1a);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .extintor-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Separador decorativo entre cards */
+        .extintor-card:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            bottom: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #ff4757, #ff3742, #ff4757, transparent);
+            border-radius: 2px;
+            opacity: 0.6;
+            z-index: 10;
+        }
+        
+        /* Efeito de brilho sutil no separador */
+        .extintor-card:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 71, 87, 0.3), rgba(255, 55, 66, 0.5), rgba(255, 71, 87, 0.3), transparent);
+            border-radius: 1px;
+            z-index: 9;
+        }
+        
+        /* Container dos cards com espaçamento melhorado */
+        .cards-container {
+            position: relative;
+        }
+        
+        .cards-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(255, 71, 87, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(83, 82, 237, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 40% 60%, rgba(46, 213, 115, 0.02) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .extintor-card {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* QR Code no card */
+        .qr-code-container {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 8px;
+            padding: 6px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+            z-index: 20;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .qr-code-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 6px;
+        }
+        
+        /* Melhorias de espaçamento */
+        .card-header {
+            padding: 16px 16px 12px 16px;
+        }
+        
+        .card-content {
+            padding: 0 16px 16px 16px;
+        }
+        
+        .info-grid {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .info-box {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .info-box-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 8px;
+        }
+        
+        .info-box-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+        
+        .info-box-value {
+            font-size: 15px;
+            color: #e0e0e0;
+            font-weight: 500;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        
+        .status-text {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .status-icon-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .action-buttons {
+            display: grid;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .maintenance-button {
+            margin-bottom: 8px;
+        }
+        
+        .button-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        /* Relatório melhorado */
+        .report-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            overflow: hidden;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        
+        .report-header {
+            background: linear-gradient(135deg, #1a1a1a, #2e2e2e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .report-section {
+            padding: 25px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+        
+        .report-table th,
+        .report-table td {
+            padding: 12px 8px;
+            border: 1px solid #ddd;
+            font-size: 11px;
+            text-align: left;
+            vertical-align: top;
+        }
+        
+        .report-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .report-table tbody tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .timeline-item {
+            border-left: 3px solid #ff3c3c;
+            padding-left: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -7px;
+            top: 8px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #ff3c3c;
+        }
+        
+        .timeline-item.success {
+            border-left-color: #2ed573;
+        }
+        
+        .timeline-item.success::before {
+            background: #2ed573;
+        }
+        
+        .timeline-item.warning {
+            border-left-color: #ffa502;
+        }
+        
+        .timeline-item.warning::before {
+            background: #ffa502;
+        }
+        
+        /* Responsividade melhorada */
+        @media (max-width: 768px) {
+            .card-header {
+                padding: 14px 14px 10px 14px;
+            }
+            
+            .card-content {
+                padding: 0 14px 14px 14px;
+            }
+            
+            .qr-code-container {
+                width: 45px;
+                height: 45px;
+                top: 10px;
+                right: 10px;
+                padding: 5px;
+                border-radius: 8px;
+            }
+            
+            .info-grid {
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+            
+            .info-box {
+                padding: 10px;
+            }
+            
+            .action-buttons {
+                gap: 8px;
+                margin-top: 14px;
+            }
+            
+            .button-grid {
+                gap: 8px;
+            }
+            
+            .modal-content {
+                margin: 12px;
+                max-height: 90vh;
+                padding: 20px;
+            }
+            
+            .report-section {
+                padding: 16px;
+            }
+            
+            .report-table th,
+            .report-table td {
+                padding: 10px 6px;
+                font-size: 11px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .card-header {
+                padding: 12px 12px 8px 12px;
+            }
+            
+            .card-content {
+                padding: 0 12px 12px 12px;
+            }
+            
+            .qr-code-container {
+                width: 40px;
+                height: 40px;
+                top: 8px;
+                right: 8px;
+                padding: 4px;
+                border-radius: 6px;
+            }
+            
+            .info-grid {
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+            
+            .info-box {
+                padding: 8px;
+            }
+            
+            .info-box-title {
+                font-size: 12px;
+            }
+            
+            .info-box-value {
+                font-size: 13px;
+            }
+            
+            .action-buttons {
+                gap: 6px;
+                margin-top: 12px;
+            }
+            
+            .button-grid {
+                gap: 6px;
+            }
+            
+            .modal-content {
+                margin: 8px;
+                padding: 16px;
+            }
+        }
+        
+        /* Melhorias para impressão/PDF */
+        @media print {
+            .report-card {
+                page-break-inside: avoid;
+                break-inside: avoid;
+                margin-bottom: 20px;
+            }
+            
+            .report-section {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            
+            .report-table {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-full text-white">
+    <!-- Header -->
+    <header class="card-gradient p-6 sm:p-8 mb-8 sm:mb-10">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-6 sm:space-y-0">
+                <div class="flex items-center space-x-4 sm:space-x-6">
+                    <i class="fas fa-fire-extinguisher text-3xl sm:text-4xl text-red-500"></i>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Controle de Extintores</h1>
+                        <p class="text-sm sm:text-base text-gray-300">Sistema Industrial</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                    <button onclick="openModal()" class="btn-primary px-4 sm:px-5 py-3 sm:py-4 rounded-xl font-semibold flex items-center justify-center space-x-2 text-sm sm:text-base transition-all">
+                        <i class="fas fa-plus"></i>
+                        <span class="hidden sm:inline">Novo Extintor</span>
+                        <span class="sm:hidden">Novo</span>
+                    </button>
+                    <button onclick="openScannerModal()" class="btn-secondary px-4 sm:px-5 py-3 sm:py-4 rounded-xl font-semibold flex items-center justify-center space-x-2 transition-all text-sm sm:text-base">
+                        <i class="fas fa-qrcode"></i>
+                        <span class="hidden sm:inline">Scanner QR</span>
+                        <span class="sm:hidden">Scanner</span>
+                    </button>
+                    <button onclick="generateAllQRCodes()" class="btn-purple px-4 sm:px-5 py-3 sm:py-4 rounded-xl font-semibold flex items-center justify-center space-x-2 transition-all text-sm sm:text-base">
+                        <i class="fas fa-download"></i>
+                        <span class="hidden sm:inline">QR Codes</span>
+                        <span class="sm:hidden">QRs</span>
+                    </button>
+                    <button onclick="generateReport()" class="btn-warning px-4 sm:px-5 py-3 sm:py-4 rounded-xl font-semibold flex items-center justify-center space-x-2 transition-all text-sm sm:text-base">
+                        <i class="fas fa-file-pdf"></i>
+                        <span class="hidden sm:inline">Relatório PDF</span>
+                        <span class="sm:hidden">PDF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Dashboard Cards -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 mb-8 sm:mb-10">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div class="card-gradient p-5 sm:p-7 rounded-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                    <div class="mb-3 sm:mb-0">
+                        <p class="text-gray-300 text-sm sm:text-base mb-2">Total</p>
+                        <p id="totalExtintores" class="text-2xl sm:text-3xl font-bold text-white">0</p>
+                    </div>
+                    <i class="fas fa-fire-extinguisher text-2xl sm:text-3xl text-blue-400 self-end sm:self-auto"></i>
+                </div>
+            </div>
+            
+            <div class="card-gradient p-5 sm:p-7 rounded-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                    <div class="mb-3 sm:mb-0">
+                        <p class="text-gray-300 text-sm sm:text-base mb-2">Vencidos</p>
+                        <p id="totalVencidos" class="text-2xl sm:text-3xl font-bold text-red-400">0</p>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-2xl sm:text-3xl text-red-400 pulse-animation self-end sm:self-auto"></i>
+                </div>
+            </div>
+            
+            <div class="card-gradient p-5 sm:p-7 rounded-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                    <div class="mb-3 sm:mb-0">
+                        <p class="text-gray-300 text-sm sm:text-base mb-2">Próximos</p>
+                        <p id="totalProximos" class="text-2xl sm:text-3xl font-bold text-yellow-400">0</p>
+                    </div>
+                    <i class="fas fa-clock text-2xl sm:text-3xl text-yellow-400 self-end sm:self-auto"></i>
+                </div>
+            </div>
+            
+            <div class="card-gradient p-5 sm:p-7 rounded-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                    <div class="mb-3 sm:mb-0">
+                        <p class="text-gray-300 text-sm sm:text-base mb-2">Em Dia</p>
+                        <p id="totalEmDia" class="text-2xl sm:text-3xl font-bold text-green-400">0</p>
+                    </div>
+                    <i class="fas fa-check-circle text-2xl sm:text-3xl text-green-400 self-end sm:self-auto"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros e Busca -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 mb-8 sm:mb-10">
+        <div class="card-gradient p-6 sm:p-8 rounded-xl">
+            <div class="space-y-6">
+                <!-- Linha 1: Busca -->
+                <div class="w-full">
+                    <input type="text" id="searchInput" placeholder="Buscar extintor..." 
+                           class="input-field w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl text-white placeholder-gray-400 text-sm sm:text-base">
+                </div>
+                
+                <!-- Linha 2: Filtros -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                    <select id="filterTipo" class="input-field px-4 sm:px-5 py-3 sm:py-4 rounded-xl text-white text-sm sm:text-base">
+                        <option value="">Todos os Tipos</option>
+                        <option value="Pó Químico">Pó Químico</option>
+                        <option value="CO2">CO2</option>
+                        <option value="Água">Água</option>
+                        <option value="Espuma">Espuma</option>
+                    </select>
+                    
+                    <select id="filterStatus" class="input-field px-4 sm:px-5 py-3 sm:py-4 rounded-xl text-white text-sm sm:text-base">
+                        <option value="">Todos os Status</option>
+                        <option value="vencido">Vencidos</option>
+                        <option value="proximo">Próximos (30 dias)</option>
+                        <option value="ok">Em Dia</option>
+                    </select>
+                    
+                    <button onclick="clearFilters()" class="bg-gray-600 hover:bg-gray-700 px-4 sm:px-5 py-3 sm:py-4 rounded-xl font-semibold transition-all text-sm sm:text-base flex items-center justify-center space-x-2">
+                        <i class="fas fa-times"></i>
+                        <span>Limpar Filtros</span>
+                    </button>
+                </div>
+                
+                <!-- Linha 3: Controles -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <!-- Visualização -->
+                    <button id="viewCards" onclick="setView('cards')" class="btn-primary px-3 sm:px-4 py-3 sm:py-4 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center space-x-2">
+                        <i class="fas fa-th-large"></i>
+                        <span class="hidden sm:inline">Cards</span>
+                    </button>
+                    <button id="viewList" onclick="setView('list')" class="bg-gray-600 hover:bg-gray-700 px-3 sm:px-4 py-3 sm:py-4 rounded-xl font-semibold transition-all text-sm sm:text-base flex items-center justify-center space-x-2">
+                        <i class="fas fa-list"></i>
+                        <span class="hidden sm:inline">Lista</span>
+                    </button>
+                    
+                    <!-- Ações Rápidas -->
+                    <button onclick="updateAllToMaintenance()" class="bg-orange-600 hover:bg-orange-700 px-3 sm:px-4 py-3 sm:py-4 rounded-xl font-semibold transition-all text-sm sm:text-base flex items-center justify-center space-x-2">
+                        <i class="fas fa-wrench"></i>
+                        <span class="hidden sm:inline">Manutenção</span>
+                    </button>
+                    <button onclick="updateAllToOk()" class="bg-green-600 hover:bg-green-700 px-3 sm:px-4 py-3 sm:py-4 rounded-xl font-semibold transition-all text-sm sm:text-base flex items-center justify-center space-x-2">
+                        <i class="fas fa-check"></i>
+                        <span class="hidden sm:inline">Todos OK</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Extintores -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 mb-6 sm:mb-8">
+        <div id="extintoresList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <!-- Extintores serão inseridos aqui -->
+        </div>
+    </div>
+
+    <!-- Modal de Cadastro/Edição -->
+    <div id="modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4 sm:p-6">
+        <div class="modal-content card-gradient p-6 sm:p-10 rounded-2xl max-w-5xl w-full">
+            <div class="flex justify-between items-center mb-8">
+                <h2 id="modalTitle" class="text-2xl sm:text-3xl font-bold text-white">Novo Extintor</h2>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white text-3xl transition-colors p-2">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <!-- Formulário -->
+                <div>
+                    <form id="extintorForm" class="space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Número *</label>
+                                <input type="text" id="numero" required class="input-field px-5 py-4 rounded-xl text-white">
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Localização *</label>
+                                <input type="text" id="localizacao" required class="input-field px-5 py-4 rounded-xl text-white">
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Carga *</label>
+                                <input type="text" id="carga" required class="input-field px-5 py-4 rounded-xl text-white">
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Tipo *</label>
+                                <select id="tipo" required class="input-field px-5 py-4 rounded-xl text-white">
+                                    <option value="">Selecione o tipo</option>
+                                    <option value="Pó Químico">Pó Químico</option>
+                                    <option value="CO2">CO2</option>
+                                    <option value="Água">Água</option>
+                                    <option value="Espuma">Espuma</option>
+                                </select>
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Peso (Kg) *</label>
+                                <input type="number" id="kg" required class="input-field px-5 py-4 rounded-xl text-white">
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Lacrado</label>
+                                <select id="lacrado" class="input-field px-5 py-4 rounded-xl text-white">
+                                    <option value="Sim">Sim</option>
+                                    <option value="Não">Não</option>
+                                </select>
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Status</label>
+                                <select id="emManutencao" class="input-field px-5 py-4 rounded-xl text-white">
+                                    <option value="false">Normal</option>
+                                    <option value="true">Em Manutenção</option>
+                                </select>
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Última Manutenção *</label>
+                                <input type="date" id="ultimaManutencao" required class="input-field px-5 py-4 rounded-xl text-white">
+                            </div>
+                            
+                            <div class="input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Próxima Manutenção</label>
+                                <input type="date" id="proximaManutencao" readonly class="input-field px-5 py-4 rounded-xl text-white bg-gray-700 cursor-not-allowed">
+                                <p class="text-xs text-gray-400 mt-2">Calculada automaticamente (+1 ano)</p>
+                            </div>
+                            
+                            <div class="sm:col-span-2 input-container">
+                                <label class="block text-gray-300 mb-3 text-sm font-medium">Responsável pela Manutenção</label>
+                                <input type="text" id="responsavel" class="input-field px-5 py-4 rounded-xl text-white" placeholder="Nome do técnico/empresa">
+                            </div>
+                        </div>
+                        
+                        <div class="input-container">
+                            <label class="block text-gray-300 mb-3 text-sm font-medium">Observação</label>
+                            <textarea id="observacao" rows="4" class="input-field px-5 py-4 rounded-xl text-white resize-none"></textarea>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-5 pt-6">
+                            <button type="submit" class="btn-success flex-1 py-4 px-6 rounded-xl font-semibold transition-all text-base">
+                                <i class="fas fa-save mr-3"></i>Salvar Extintor
+                            </button>
+                            <button type="button" onclick="closeModal()" class="bg-gray-600 hover:bg-gray-700 flex-1 py-4 px-6 rounded-xl font-semibold transition-all text-base">
+                                <i class="fas fa-times mr-3"></i>Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Histórico -->
+                <div id="historicoSection" class="hidden lg:block">
+                    <div class="card-gradient p-8 rounded-2xl h-full">
+                        <h3 class="text-xl font-bold text-white mb-6 flex items-center">
+                            <i class="fas fa-history mr-3 text-blue-400"></i>
+                            Histórico do Extintor
+                        </h3>
+                        <div id="historicoContent" class="space-y-5 max-h-96 overflow-y-auto">
+                            <p class="text-gray-400 text-sm">Selecione um extintor para ver o histórico</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Histórico (Mobile) -->
+    <div id="historicoModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+        <div class="card-gradient p-6 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white flex items-center">
+                    <i class="fas fa-history mr-2 text-blue-400"></i>
+                    Histórico Completo
+                </h2>
+                <button onclick="closeHistoricoModal()" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="historicoModalContent" class="space-y-4">
+                <!-- Conteúdo será preenchido dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal do Scanner QR -->
+    <div id="scannerModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+        <div class="card-gradient p-6 rounded-xl max-w-md w-full">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white flex items-center">
+                    <i class="fas fa-qrcode mr-2 text-blue-400"></i>
+                    Scanner QR Code
+                </h2>
+                <button onclick="closeScannerModal()" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div id="qr-reader" class="mb-4 rounded-lg overflow-hidden"></div>
+            
+            <div id="scanResult" class="hidden">
+                <div class="bg-green-900 bg-opacity-30 border border-green-500 p-4 rounded-lg mb-4">
+                    <h3 class="text-green-400 font-bold mb-2">✅ QR Code Detectado!</h3>
+                    <div id="scanResultContent" class="text-white text-sm space-y-2">
+                        <!-- Resultado será preenchido aqui -->
+                    </div>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="editScannedExtintor()" class="flex-1 bg-blue-600 hover:bg-blue-700 py-2 px-4 rounded-lg font-semibold transition-all">
+                        <i class="fas fa-edit mr-2"></i>Editar
+                    </button>
+                    <button onclick="resetScanner()" class="flex-1 bg-gray-600 hover:bg-gray-700 py-2 px-4 rounded-lg font-semibold transition-all">
+                        <i class="fas fa-redo mr-2"></i>Novo Scan
+                    </button>
+                </div>
+            </div>
+            
+            <div class="text-center">
+                <button onclick="closeScannerModal()" class="bg-gray-600 hover:bg-gray-700 py-2 px-6 rounded-lg font-semibold transition-all">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Informações do Extintor (Scanner) -->
+    <div id="extintorInfoModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+        <div class="card-gradient p-6 rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white flex items-center">
+                    <i class="fas fa-fire-extinguisher mr-2 text-red-400"></i>
+                    Informações do Extintor
+                </h2>
+                <button onclick="closeExtintorInfoModal()" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="extintorInfoContent">
+                <!-- Conteúdo será preenchido dinamicamente -->
+            </div>
+            <div class="flex space-x-3 mt-6">
+                <button id="editExtintorFromModal" class="flex-1 bg-blue-600 hover:bg-blue-700 py-3 px-4 rounded-lg font-semibold transition-all">
+                    <i class="fas fa-edit mr-2"></i>Editar
+                </button>
+                <button onclick="closeExtintorInfoModal()" class="flex-1 bg-gray-600 hover:bg-gray-700 py-3 px-4 rounded-lg font-semibold transition-all">
+                    <i class="fas fa-times mr-2"></i>Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação de Exclusão -->
+    <div id="deleteModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+        <div class="card-gradient p-6 sm:p-8 rounded-xl max-w-md w-full">
+            <div class="text-center">
+                <i class="fas fa-exclamation-triangle text-4xl sm:text-6xl text-red-400 mb-3 sm:mb-4"></i>
+                <h3 class="text-lg sm:text-xl font-bold text-white mb-3 sm:mb-4">Confirmar Exclusão</h3>
+                <p class="text-sm sm:text-base text-gray-300 mb-4 sm:mb-6">Tem certeza que deseja excluir este extintor? Esta ação não pode ser desfeita.</p>
+                
+                <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4">
+                    <button id="confirmDelete" class="bg-red-600 hover:bg-red-700 flex-1 py-2 sm:py-3 rounded-lg font-semibold transition-all text-sm sm:text-base">
+                        Excluir
+                    </button>
+                    <button onclick="closeDeleteModal()" class="bg-gray-600 hover:bg-gray-700 flex-1 py-2 sm:py-3 rounded-lg font-semibold transition-all text-sm sm:text-base">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Área do Relatório (oculta) -->
+    <div id="reportContent" style="display: none; background: white; color: black; font-family: Arial, sans-serif; line-height: 1.4;">
+        <div class="report-header" style="background: linear-gradient(135deg, #1a1a1a, #2e2e2e); color: white; padding: 30px; text-align: center; margin-bottom: 0;">
+            <h1 style="margin: 0; font-size: 28px; font-weight: bold;">
+                <i class="fas fa-fire-extinguisher" style="margin-right: 10px; color: #ff4757;"></i>
+                Relatório de Extintores - Sistema Industrial
+            </h1>
+            <p style="margin: 15px 0 0 0; font-size: 14px; opacity: 0.9;">
+                Gerado em: <span id="reportDate"></span>
+            </p>
+        </div>
+        
+        <div class="report-section" style="padding: 25px;">
+            <!-- Cards dos Extintores -->
+            <div class="report-card">
+                <div style="background: linear-gradient(135deg, #2c3e50, #34495e); color: white; padding: 20px; margin: 0; border-radius: 16px 16px 0 0;">
+                    <h2 style="margin: 0; font-size: 22px; font-weight: bold;">🔥 Relatório de Extintores</h2>
+                    <p style="margin: 10px 0 0 0; font-size: 14px; opacity: 0.9;">
+                        Total: <span id="reportTotal">0</span> | 
+                        Vencidos: <span id="reportVencidos" style="color: #e74c3c;">0</span> | 
+                        Próximos: <span id="reportProximos" style="color: #f39c12;">0</span> | 
+                        Em Dia: <span id="reportEmDia" style="color: #27ae60;">0</span>
+                    </p>
+                </div>
+                <div class="report-section" id="reportCardsList" style="padding: 25px; background: white; border-radius: 0 0 16px 16px;">
+                    <!-- Cards serão preenchidos dinamicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let extintores = JSON.parse(localStorage.getItem('extintores')) || [];
+        let editingId = null;
+        let currentView = 'cards';
+        let historico = JSON.parse(localStorage.getItem('historico')) || {};
+        let html5QrcodeScanner = null;
+        let scannedExtintorId = null;
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDefaultData();
+            loadExtintores();
+            updateDashboard();
+            setupEventListeners();
+        });
+
+        function initializeDefaultData() {
+            // Se não há dados salvos, adicionar dados padrão
+            if (extintores.length === 0) {
+                const defaultExtintores = [
+                    {id: '1', numero: '1', localizacao: 'Portaria', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '2', numero: '2', localizacao: 'Cabine Primária', carga: 'Pó', tipo: 'CO2', kg: '6', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '3', numero: '3', localizacao: 'Cabine Primária', carga: 'Pó', tipo: 'CO2', kg: '6', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '4', numero: '4', localizacao: 'Cabine Gás', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '5', numero: '5', localizacao: 'Cabine Secundária', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '6', numero: '6', localizacao: 'Recepção', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '7', numero: '7', localizacao: 'Sala Diretor', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '8', numero: '8', localizacao: 'Sala Gerência', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '9', numero: '9', localizacao: 'Refeitório', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '10', numero: '10', localizacao: 'Cozinha', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '11', numero: '11', localizacao: 'Porta Almoxarifado', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '12', numero: '12', localizacao: 'Almoxarifado', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '13', numero: '13', localizacao: 'Máq. Seladora', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '14', numero: '14', localizacao: 'Setor Nylon (Final)', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '15', numero: '15', localizacao: 'Setor Nylon (Café)', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '16', numero: '16', localizacao: 'Próx. Armário', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '17', numero: '17', localizacao: 'Próx. Armário', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '18', numero: '18', localizacao: 'Sala (Chiller)', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '19', numero: '19', localizacao: 'Sala (Chiller)', carga: 'Pó', tipo: 'CO2', kg: '6', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '20', numero: '20', localizacao: 'Próx. Laboratório', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '21', numero: '21', localizacao: 'Próx. Escada (Saída)', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '22', numero: '22', localizacao: 'Corredor Extrusora', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '23', numero: '23', localizacao: 'Ao lado extrusora balão', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '24', numero: '24', localizacao: 'Próx. Escada (Balão)', carga: 'Pó', tipo: 'CO2', kg: '10', lacrado: 'Não', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '25', numero: '25', localizacao: 'Próx. Banheiro (GI)', carga: 'Pó', tipo: 'CO2', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '26', numero: '26', localizacao: 'Estoque (Carga e Descarga)', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '27', numero: '27', localizacao: 'Estoque (Carga e Descarga)', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '28', numero: '28', localizacao: 'Sala Contra Mestre', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '29', numero: '29', localizacao: 'Sala Manutenção', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '30', numero: '30', localizacao: 'Porta Manutenção', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '31', numero: '31', localizacao: 'Lado direito GI', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '32', numero: '32', localizacao: 'Estoque (Fundo GI)', carga: 'Pó', tipo: 'Pó Químico', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '33', numero: '33', localizacao: 'Estoque (Fundo GI)', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '34', numero: '34', localizacao: 'Lado direito GI (Fundo)', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '35', numero: '35', localizacao: 'Lado esquerdo GI', carga: 'Pó', tipo: 'BC', kg: '4', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '36', numero: '36', localizacao: 'Lado esquerdo GI', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''},
+                    {id: '37', numero: '37', localizacao: 'Escada lado esquerdo GI', carga: 'Água', tipo: 'Água', kg: '10', lacrado: 'Sim', ultimaManutencao: '2024-11-21', proximaManutencao: '2025-11-21', observacao: ''}
+                ];
+                
+                extintores = defaultExtintores;
+                localStorage.setItem('extintores', JSON.stringify(extintores));
+                
+                // Inicializar histórico para cada extintor
+                extintores.forEach(extintor => {
+                    if (!historico[extintor.id]) {
+                        historico[extintor.id] = [{
+                            data: '2024-11-21',
+                            tipo: 'manutencao',
+                            responsavel: 'Sistema',
+                            observacao: 'Cadastro inicial do extintor',
+                            detalhes: {
+                                ultimaManutencao: extintor.ultimaManutencao,
+                                proximaManutencao: extintor.proximaManutencao,
+                                status: 'Em dia'
+                            }
+                        }];
+                    }
+                });
+                localStorage.setItem('historico', JSON.stringify(historico));
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', filterExtintores);
+            document.getElementById('filterTipo').addEventListener('change', filterExtintores);
+            document.getElementById('filterStatus').addEventListener('change', filterExtintores);
+            
+            document.getElementById('extintorForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveExtintor();
+            });
+            
+            // Auto-calcular próxima manutenção
+            document.getElementById('ultimaManutencao').addEventListener('change', function() {
+                const ultimaData = new Date(this.value);
+                if (ultimaData) {
+                    const proximaData = new Date(ultimaData);
+                    proximaData.setFullYear(proximaData.getFullYear() + 1);
+                    document.getElementById('proximaManutencao').value = proximaData.toISOString().split('T')[0];
+                }
+            });
+        }
+
+        function openModal(id = null) {
+            editingId = id;
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modalTitle');
+            const historicoSection = document.getElementById('historicoSection');
+            
+            if (id) {
+                title.textContent = 'Editar Extintor';
+                const extintor = extintores.find(e => e.id === id);
+                fillForm(extintor);
+                historicoSection.classList.remove('hidden');
+                loadHistorico(id);
+            } else {
+                title.textContent = 'Novo Extintor';
+                document.getElementById('extintorForm').reset();
+                historicoSection.classList.add('hidden');
+            }
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('modal').classList.remove('flex');
+            editingId = null;
+        }
+
+        function fillForm(extintor) {
+            document.getElementById('numero').value = extintor.numero;
+            document.getElementById('localizacao').value = extintor.localizacao;
+            document.getElementById('carga').value = extintor.carga;
+            document.getElementById('tipo').value = extintor.tipo;
+            document.getElementById('kg').value = extintor.kg;
+            document.getElementById('lacrado').value = extintor.lacrado;
+            document.getElementById('emManutencao').value = extintor.emManutencao || 'false';
+            document.getElementById('ultimaManutencao').value = extintor.ultimaManutencao;
+            document.getElementById('proximaManutencao').value = extintor.proximaManutencao;
+            document.getElementById('observacao').value = extintor.observacao || '';
+            document.getElementById('responsavel').value = extintor.responsavel || '';
+        }
+
+        function saveExtintor() {
+            const formData = {
+                numero: document.getElementById('numero').value,
+                localizacao: document.getElementById('localizacao').value,
+                carga: document.getElementById('carga').value,
+                tipo: document.getElementById('tipo').value,
+                kg: document.getElementById('kg').value,
+                lacrado: document.getElementById('lacrado').value,
+                emManutencao: document.getElementById('emManutencao').value,
+                ultimaManutencao: document.getElementById('ultimaManutencao').value,
+                proximaManutencao: document.getElementById('proximaManutencao').value,
+                observacao: document.getElementById('observacao').value,
+                responsavel: document.getElementById('responsavel').value
+            };
+
+            const agora = new Date().toISOString().split('T')[0];
+            const agoraHora = new Date().toLocaleString('pt-BR');
+
+            if (editingId) {
+                const index = extintores.findIndex(e => e.id === editingId);
+                const extintorAntigo = { ...extintores[index] };
+                extintores[index] = { ...formData, id: editingId };
+                
+                // Registrar alterações no histórico
+                const alteracoes = [];
+                if (extintorAntigo.ultimaManutencao !== formData.ultimaManutencao) {
+                    alteracoes.push(`Manutenção atualizada: ${new Date(formData.ultimaManutencao).toLocaleDateString('pt-BR')}`);
+                }
+                if (extintorAntigo.lacrado !== formData.lacrado) {
+                    alteracoes.push(`Lacre alterado: ${formData.lacrado}`);
+                }
+                if (extintorAntigo.observacao !== formData.observacao) {
+                    alteracoes.push(`Observação atualizada`);
+                }
+                
+                if (alteracoes.length > 0) {
+                    addHistoricoEntry(editingId, {
+                        data: agora,
+                        hora: agoraHora,
+                        tipo: 'edicao',
+                        responsavel: formData.responsavel || 'Sistema',
+                        observacao: `Extintor editado: ${alteracoes.join(', ')}`,
+                        detalhes: {
+                            ultimaManutencao: formData.ultimaManutencao,
+                            proximaManutencao: formData.proximaManutencao,
+                            status: getStatusText(getStatus(formData.proximaManutencao))
+                        }
+                    });
+                }
+            } else {
+                const newExtintor = {
+                    ...formData,
+                    id: Date.now().toString()
+                };
+                extintores.push(newExtintor);
+                
+                // Criar histórico inicial
+                addHistoricoEntry(newExtintor.id, {
+                    data: agora,
+                    hora: agoraHora,
+                    tipo: 'cadastro',
+                    responsavel: formData.responsavel || 'Sistema',
+                    observacao: 'Extintor cadastrado no sistema',
+                    detalhes: {
+                        ultimaManutencao: formData.ultimaManutencao,
+                        proximaManutencao: formData.proximaManutencao,
+                        status: getStatusText(getStatus(formData.proximaManutencao))
+                    }
+                });
+            }
+
+            localStorage.setItem('extintores', JSON.stringify(extintores));
+            localStorage.setItem('historico', JSON.stringify(historico));
+            loadExtintores();
+            updateDashboard();
+            closeModal();
+        }
+
+        function addHistoricoEntry(extintorId, entry) {
+            if (!historico[extintorId]) {
+                historico[extintorId] = [];
+            }
+            historico[extintorId].unshift(entry); // Adiciona no início para ordem cronológica reversa
+        }
+
+        function loadHistorico(extintorId) {
+            const historicoContent = document.getElementById('historicoContent');
+            const extintorHistorico = historico[extintorId] || [];
+            
+            if (extintorHistorico.length === 0) {
+                historicoContent.innerHTML = '<p class="text-gray-400 text-sm">Nenhum histórico encontrado</p>';
+                return;
+            }
+            
+            historicoContent.innerHTML = extintorHistorico.map(entry => {
+                let iconClass = 'fas fa-info-circle text-blue-400';
+                let timelineClass = '';
+                
+                switch(entry.tipo) {
+                    case 'manutencao':
+                        iconClass = 'fas fa-wrench text-green-400';
+                        timelineClass = 'success';
+                        break;
+                    case 'cadastro':
+                        iconClass = 'fas fa-plus-circle text-blue-400';
+                        break;
+                    case 'edicao':
+                        iconClass = 'fas fa-edit text-yellow-400';
+                        timelineClass = 'warning';
+                        break;
+                    case 'alerta':
+                        iconClass = 'fas fa-exclamation-triangle text-red-400';
+                        break;
+                }
+                
+                return `
+                    <div class="timeline-item ${timelineClass}">
+                        <div class="flex items-start space-x-3">
+                            <i class="${iconClass}"></i>
+                            <div class="flex-1">
+                                <div class="flex justify-between items-start mb-1">
+                                    <span class="text-white font-semibold text-sm">${entry.responsavel}</span>
+                                    <span class="text-gray-400 text-xs">${new Date(entry.data).toLocaleDateString('pt-BR')}</span>
+                                </div>
+                                <p class="text-gray-300 text-sm mb-2">${entry.observacao}</p>
+                                ${entry.detalhes ? `
+                                    <div class="bg-gray-700 bg-opacity-50 p-2 rounded text-xs">
+                                        <div class="text-gray-400">Status: <span class="text-white">${entry.detalhes.status}</span></div>
+                                        <div class="text-gray-400">Próxima: <span class="text-white">${new Date(entry.detalhes.proximaManutencao).toLocaleDateString('pt-BR')}</span></div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openHistoricoModal(extintorId) {
+            const modal = document.getElementById('historicoModal');
+            const content = document.getElementById('historicoModalContent');
+            const extintor = extintores.find(e => e.id === extintorId);
+            const extintorHistorico = historico[extintorId] || [];
+            
+            content.innerHTML = `
+                <div class="mb-4 p-4 bg-gray-700 bg-opacity-50 rounded-lg">
+                    <h3 class="text-white font-bold">Extintor #${extintor.numero} - ${extintor.localizacao}</h3>
+                    <p class="text-gray-300 text-sm">${extintor.tipo} • ${extintor.kg}kg</p>
+                </div>
+                
+                <div class="space-y-4">
+                    ${extintorHistorico.length === 0 ? 
+                        '<p class="text-gray-400 text-center">Nenhum histórico encontrado</p>' :
+                        extintorHistorico.map(entry => {
+                            let iconClass = 'fas fa-info-circle text-blue-400';
+                            let bgClass = 'bg-gray-700';
+                            
+                            switch(entry.tipo) {
+                                case 'manutencao':
+                                    iconClass = 'fas fa-wrench text-green-400';
+                                    bgClass = 'bg-green-900 bg-opacity-30';
+                                    break;
+                                case 'cadastro':
+                                    iconClass = 'fas fa-plus-circle text-blue-400';
+                                    bgClass = 'bg-blue-900 bg-opacity-30';
+                                    break;
+                                case 'edicao':
+                                    iconClass = 'fas fa-edit text-yellow-400';
+                                    bgClass = 'bg-yellow-900 bg-opacity-30';
+                                    break;
+                                case 'alerta':
+                                    iconClass = 'fas fa-exclamation-triangle text-red-400';
+                                    bgClass = 'bg-red-900 bg-opacity-30';
+                                    break;
+                            }
+                            
+                            return `
+                                <div class="${bgClass} p-4 rounded-lg">
+                                    <div class="flex items-start space-x-3">
+                                        <i class="${iconClass} text-lg"></i>
+                                        <div class="flex-1">
+                                            <div class="flex justify-between items-start mb-2">
+                                                <span class="text-white font-semibold">${entry.responsavel}</span>
+                                                <span class="text-gray-400 text-sm">${entry.hora || new Date(entry.data).toLocaleDateString('pt-BR')}</span>
+                                            </div>
+                                            <p class="text-gray-300 mb-3">${entry.observacao}</p>
+                                            ${entry.detalhes ? `
+                                                <div class="bg-black bg-opacity-20 p-3 rounded">
+                                                    <div class="grid grid-cols-2 gap-2 text-sm">
+                                                        <div class="text-gray-400">Status: <span class="text-white">${entry.detalhes.status}</span></div>
+                                                        <div class="text-gray-400">Próxima: <span class="text-white">${new Date(entry.detalhes.proximaManutencao).toLocaleDateString('pt-BR')}</span></div>
+                                                    </div>
+                                                </div>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')
+                    }
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHistoricoModal() {
+            document.getElementById('historicoModal').classList.add('hidden');
+            document.getElementById('historicoModal').classList.remove('flex');
+        }
+
+        function deleteExtintor(id) {
+            document.getElementById('deleteModal').classList.remove('hidden');
+            document.getElementById('deleteModal').classList.add('flex');
+            
+            document.getElementById('confirmDelete').onclick = function() {
+                extintores = extintores.filter(e => e.id !== id);
+                delete historico[id]; // Remove histórico também
+                localStorage.setItem('extintores', JSON.stringify(extintores));
+                localStorage.setItem('historico', JSON.stringify(historico));
+                loadExtintores();
+                updateDashboard();
+                closeDeleteModal();
+            };
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+            document.getElementById('deleteModal').classList.remove('flex');
+        }
+
+        function getStatus(proximaManutencao) {
+            const hoje = new Date();
+            const proxima = new Date(proximaManutencao);
+            const diffTime = proxima - hoje;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) return 'vencido';
+            if (diffDays <= 30) return 'proximo';
+            return 'ok';
+        }
+
+        function getStatusText(status) {
+            switch(status) {
+                case 'vencido': return 'Vencido';
+                case 'proximo': return 'Próximo';
+                case 'ok': return 'Em Dia';
+                default: return 'Indefinido';
+            }
+        }
+
+        function getStatusClass(status) {
+            switch(status) {
+                case 'vencido': return 'status-vencido';
+                case 'proximo': return 'status-proximo';
+                case 'ok': return 'status-ok';
+                default: return 'bg-gray-500';
+            }
+        }
+
+        function getDiasRestantes(proximaManutencao) {
+            const hoje = new Date();
+            const proxima = new Date(proximaManutencao);
+            const diffTime = proxima - hoje;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+
+        function setView(view) {
+            currentView = view;
+            document.getElementById('viewCards').className = view === 'cards' ? 
+                'btn-primary px-4 py-3 rounded-lg font-semibold' : 
+                'bg-gray-600 hover:bg-gray-700 px-4 py-3 rounded-lg font-semibold transition-all';
+            document.getElementById('viewList').className = view === 'list' ? 
+                'btn-primary px-4 py-3 rounded-lg font-semibold' : 
+                'bg-gray-600 hover:bg-gray-700 px-4 py-3 rounded-lg font-semibold transition-all';
+            loadExtintores();
+        }
+
+        function updateAllToMaintenance() {
+            const today = new Date().toISOString().split('T')[0];
+            const nextYear = new Date();
+            nextYear.setFullYear(nextYear.getFullYear() + 1);
+            const nextYearDate = nextYear.toISOString().split('T')[0];
+            const agoraHora = new Date().toLocaleString('pt-BR');
+            
+            extintores.forEach(extintor => {
+                extintor.ultimaManutencao = today;
+                extintor.proximaManutencao = nextYearDate;
+                extintor.observacao = 'Manutenção realizada';
+                
+                // Adicionar ao histórico
+                addHistoricoEntry(extintor.id, {
+                    data: today,
+                    hora: agoraHora,
+                    tipo: 'manutencao',
+                    responsavel: 'Sistema - Manutenção em Lote',
+                    observacao: 'Manutenção preventiva realizada em todos os extintores',
+                    detalhes: {
+                        ultimaManutencao: today,
+                        proximaManutencao: nextYearDate,
+                        status: 'Em dia'
+                    }
+                });
+            });
+            
+            localStorage.setItem('extintores', JSON.stringify(extintores));
+            localStorage.setItem('historico', JSON.stringify(historico));
+            loadExtintores();
+            updateDashboard();
+        }
+
+        function updateAllToOk() {
+            const nextMaintenance = '2025-11-21';
+            const agoraHora = new Date().toLocaleString('pt-BR');
+            
+            extintores.forEach(extintor => {
+                // Atualizar TODOS os extintores, incluindo o número 4
+                extintor.ultimaManutencao = '2024-11-21';
+                extintor.proximaManutencao = nextMaintenance;
+                extintor.observacao = '';
+                extintor.emManutencao = 'false'; // Garantir que saia do modo manutenção
+                
+                // Adicionar ao histórico
+                addHistoricoEntry(extintor.id, {
+                    data: '2024-11-21',
+                    hora: agoraHora,
+                    tipo: 'manutencao',
+                    responsavel: 'Sistema - Atualização em Lote',
+                    observacao: 'Status atualizado para "Em dia"',
+                    detalhes: {
+                        ultimaManutencao: '2024-11-21',
+                        proximaManutencao: nextMaintenance,
+                        status: 'Em dia'
+                    }
+                });
+            });
+            
+            localStorage.setItem('extintores', JSON.stringify(extintores));
+            localStorage.setItem('historico', JSON.stringify(historico));
+            loadExtintores();
+            updateDashboard();
+        }
+
+        function loadExtintores() {
+            const container = document.getElementById('extintoresList');
+            const filteredExtintores = getFilteredExtintores();
+            
+            if (filteredExtintores.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-fire-extinguisher text-6xl text-gray-500 mb-4"></i>
+                        <p class="text-xl text-gray-400">Nenhum extintor encontrado</p>
+                        <p class="text-gray-500">Adicione um novo extintor para começar</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (currentView === 'list') {
+                container.className = 'w-full';
+                container.innerHTML = `
+                    <div class="card-gradient rounded-xl overflow-hidden shadow-2xl">
+                        <div class="bg-gradient-to-r from-red-600 via-red-700 to-red-800 p-4">
+                            <h3 class="text-white font-bold text-lg flex items-center">
+                                <i class="fas fa-list-ul mr-3"></i>
+                                Lista Completa de Extintores (${filteredExtintores.length} itens)
+                            </h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full min-w-[800px]">
+                                <thead class="bg-gray-800 border-b border-gray-600">
+                                    <tr>
+                                        <th class="px-4 py-4 text-left text-white font-semibold text-sm">
+                                            <i class="fas fa-hashtag mr-2"></i>Nº
+                                        </th>
+                                        <th class="px-4 py-4 text-left text-white font-semibold text-sm">
+                                            <i class="fas fa-map-marker-alt mr-2"></i>Localização
+                                        </th>
+                                        <th class="px-4 py-4 text-left text-white font-semibold text-sm hidden sm:table-cell">
+                                            <i class="fas fa-tag mr-2"></i>Tipo/Peso
+                                        </th>
+                                        <th class="px-4 py-4 text-left text-white font-semibold text-sm hidden lg:table-cell">
+                                            <i class="fas fa-battery-full mr-2"></i>Carga/Lacre
+                                        </th>
+                                        <th class="px-4 py-4 text-left text-white font-semibold text-sm">
+                                            <i class="fas fa-heartbeat mr-2"></i>Status
+                                        </th>
+                                        <th class="px-4 py-4 text-left text-white font-semibold text-sm hidden md:table-cell">
+                                            <i class="fas fa-calendar-alt mr-2"></i>Manutenção
+                                        </th>
+                                        <th class="px-4 py-4 text-center text-white font-semibold text-sm">
+                                            <i class="fas fa-cogs mr-2"></i>Ações
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${filteredExtintores.map((extintor, index) => {
+                                        const status = getStatus(extintor.proximaManutencao);
+                                        const statusText = getStatusText(status);
+                                        const diasRestantes = getDiasRestantes(extintor.proximaManutencao);
+                                        
+                                        let statusBadge = '';
+                                        let rowClass = '';
+                                        
+                                        if (status === 'vencido') {
+                                            statusBadge = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800">
+                                                <i class="fas fa-exclamation-triangle mr-1"></i>VENCIDO
+                                            </span>`;
+                                            rowClass = 'bg-red-900 bg-opacity-20 border-l-4 border-red-500';
+                                        } else if (status === 'proximo') {
+                                            statusBadge = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800">
+                                                <i class="fas fa-clock mr-1"></i>${diasRestantes} DIAS
+                                            </span>`;
+                                            rowClass = 'bg-yellow-900 bg-opacity-20 border-l-4 border-yellow-500';
+                                        } else {
+                                            statusBadge = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800">
+                                                <i class="fas fa-check-circle mr-1"></i>EM DIA
+                                            </span>`;
+                                            rowClass = index % 2 === 0 ? 'bg-gray-800' : 'bg-gray-750';
+                                        }
+                                        
+                                        return `
+                                            <tr class="${rowClass} hover:bg-gray-600 transition-all duration-200">
+                                                <td class="px-4 py-4">
+                                                    <div class="flex items-center">
+                                                        <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-red-700 rounded-full flex items-center justify-center text-white font-bold text-sm">
+                                                            ${extintor.numero}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="px-4 py-4">
+                                                    <div class="text-white font-semibold text-sm">${extintor.localizacao}</div>
+                                                    <div class="sm:hidden text-xs text-gray-400 mt-1">
+                                                        ${extintor.tipo} • ${extintor.kg}kg • ${extintor.carga}
+                                                    </div>
+                                                </td>
+                                                <td class="px-4 py-4 hidden sm:table-cell">
+                                                    <div class="text-gray-300 text-sm font-medium">${extintor.tipo}</div>
+                                                    <div class="text-gray-400 text-xs">${extintor.kg}kg</div>
+                                                </td>
+                                                <td class="px-4 py-4 hidden lg:table-cell">
+                                                    <div class="text-gray-300 text-sm">${extintor.carga}</div>
+                                                    <div class="text-xs ${extintor.lacrado === 'Sim' ? 'text-green-400' : 'text-red-400'}">
+                                                        <i class="fas ${extintor.lacrado === 'Sim' ? 'fa-lock' : 'fa-unlock'} mr-1"></i>
+                                                        ${extintor.lacrado}
+                                                    </div>
+                                                </td>
+                                                <td class="px-4 py-4">
+                                                    ${statusBadge}
+                                                    <div class="md:hidden text-xs text-gray-400 mt-2">
+                                                        Próx: ${new Date(extintor.proximaManutencao).toLocaleDateString('pt-BR')}
+                                                    </div>
+                                                </td>
+                                                <td class="px-4 py-4 hidden md:table-cell">
+                                                    <div class="text-gray-300 text-sm">
+                                                        ${new Date(extintor.proximaManutencao).toLocaleDateString('pt-BR')}
+                                                    </div>
+                                                    <div class="text-xs text-gray-400">
+                                                        Últ: ${new Date(extintor.ultimaManutencao).toLocaleDateString('pt-BR')}
+                                                    </div>
+                                                </td>
+                                                <td class="px-4 py-4">
+                                                    <div class="flex justify-center space-x-1">
+                                                        <button onclick="openHistoricoModal('${extintor.id}')" 
+                                                                class="bg-purple-600 hover:bg-purple-700 p-2 rounded-lg transition-all duration-200 hover:scale-110"
+                                                                title="Ver histórico">
+                                                            <i class="fas fa-history text-white text-xs"></i>
+                                                        </button>
+                                                        <button onclick="downloadQRCode('${extintor.id}')" 
+                                                                class="bg-green-600 hover:bg-green-700 p-2 rounded-lg transition-all duration-200 hover:scale-110"
+                                                                title="Baixar QR Code">
+                                                            <i class="fas fa-qrcode text-white text-xs"></i>
+                                                        </button>
+                                                        <button onclick="openModal('${extintor.id}')" 
+                                                                class="bg-blue-600 hover:bg-blue-700 p-2 rounded-lg transition-all duration-200 hover:scale-110"
+                                                                title="Editar extintor">
+                                                            <i class="fas fa-edit text-white text-xs"></i>
+                                                        </button>
+                                                        <button onclick="deleteExtintor('${extintor.id}')" 
+                                                                class="bg-red-600 hover:bg-red-700 p-2 rounded-lg transition-all duration-200 hover:scale-110"
+                                                                title="Excluir extintor">
+                                                            <i class="fas fa-trash text-white text-xs"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.className = 'cards-container grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4';
+                container.innerHTML = filteredExtintores.map(extintor => {
+                    const status = getStatus(extintor.proximaManutencao);
+                    const statusText = getStatusText(status);
+                    const statusClass = getStatusClass(status);
+                    const diasRestantes = getDiasRestantes(extintor.proximaManutencao);
+                    
+                    let statusInfo = '';
+                    let urgencyIcon = '';
+                    
+                    if (status === 'vencido') {
+                        statusInfo = `<div class="text-red-200 text-xs font-semibold">⚠️ AÇÃO NECESSÁRIA</div>`;
+                        urgencyIcon = '<i class="fas fa-exclamation-triangle text-red-300 animate-pulse"></i>';
+                    } else if (status === 'proximo') {
+                        statusInfo = `<div class="text-yellow-200 text-xs font-semibold">🔔 ${diasRestantes} dias restantes</div>`;
+                        urgencyIcon = '<i class="fas fa-clock text-yellow-300"></i>';
+                    } else {
+                        statusInfo = `<div class="text-green-200 text-xs font-semibold">✅ Situação regular</div>`;
+                        urgencyIcon = '<i class="fas fa-check-circle text-green-300"></i>';
+                    }
+                    
+                    return `
+                        <div class="extintor-card">
+                            <!-- QR Code Container -->
+                            <div class="qr-code-container" id="qr-${extintor.id}">
+                                <!-- QR Code será gerado aqui -->
+                            </div>
+                            
+                            <div class="${extintor.emManutencao === 'true' ? 'bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800' : statusClass} card-header" style="padding-right: 60px;">
+                                <div class="status-indicator">
+                                    <div class="status-text">
+                                        <h3 class="text-xl font-bold text-white flex items-center">
+                                            <i class="fas fa-fire-extinguisher mr-3"></i>
+                                            Extintor #${extintor.numero}
+                                            ${extintor.emManutencao === 'true' ? '<span class="ml-3 bg-white bg-opacity-20 text-white px-3 py-1 rounded-full text-xs font-bold">🔧 MANUTENÇÃO</span>' : ''}
+                                        </h3>
+                                        ${extintor.emManutencao === 'true' ? 
+                                            '<div class="text-blue-100 text-xs font-semibold mt-1">🔧 Extintor em processo de manutenção</div>' : 
+                                            statusInfo
+                                        }
+                                    </div>
+                                    <div class="status-icon-container">
+                                        ${extintor.emManutencao === 'true' ? '<i class="fas fa-tools text-blue-200 text-xl animate-pulse"></i>' : urgencyIcon}
+                                        <span class="bg-white bg-opacity-20 px-3 py-1 rounded-full text-xs font-bold">
+                                            ${extintor.emManutencao === 'true' ? 'MANUTENÇÃO' : statusText}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card-content">
+                                <div class="info-grid">
+                                    <div class="info-box" style="grid-column: 1 / -1;">
+                                        <div class="info-box-header">
+                                            <i class="fas fa-map-marker-alt text-red-400 text-lg"></i>
+                                            <span class="info-box-title">Localização</span>
+                                        </div>
+                                        <div class="info-box-value">${extintor.localizacao}</div>
+                                    </div>
+                                    
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                                        <div class="info-box">
+                                            <div class="info-box-header">
+                                                <i class="fas fa-tag text-blue-400"></i>
+                                                <span class="info-box-title">Tipo</span>
+                                            </div>
+                                            <div class="info-box-value">${extintor.tipo}</div>
+                                        </div>
+                                        
+                                        <div class="info-box">
+                                            <div class="info-box-header">
+                                                <i class="fas fa-weight text-purple-400"></i>
+                                                <span class="info-box-title">Peso</span>
+                                            </div>
+                                            <div class="info-box-value">${extintor.kg}kg</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                                        <div class="info-box">
+                                            <div class="info-box-header">
+                                                <i class="fas fa-battery-full text-green-400"></i>
+                                                <span class="info-box-title">Carga</span>
+                                            </div>
+                                            <div class="info-box-value">${extintor.carga}</div>
+                                        </div>
+                                        
+                                        <div class="info-box">
+                                            <div class="info-box-header">
+                                                <i class="fas ${extintor.lacrado === 'Sim' ? 'fa-lock text-green-400' : 'fa-unlock text-red-400'}"></i>
+                                                <span class="info-box-title">Lacre</span>
+                                            </div>
+                                            <div class="info-box-value ${extintor.lacrado === 'Sim' ? 'text-green-300' : 'text-red-300'}">${extintor.lacrado}</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="info-box" style="background: rgba(139, 69, 19, 0.1); border-color: rgba(139, 69, 19, 0.3);">
+                                        <div class="info-box-header">
+                                            <i class="fas fa-calendar-alt text-purple-400"></i>
+                                            <span class="info-box-title">Manutenções</span>
+                                        </div>
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px;">
+                                            <div>
+                                                <div class="text-xs text-gray-400 mb-1">Última</div>
+                                                <div class="text-sm text-gray-300 font-medium">${new Date(extintor.ultimaManutencao).toLocaleDateString('pt-BR')}</div>
+                                            </div>
+                                            <div>
+                                                <div class="text-xs text-gray-400 mb-1">Próxima</div>
+                                                <div class="text-sm text-gray-300 font-medium">${new Date(extintor.proximaManutencao).toLocaleDateString('pt-BR')}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    ${extintor.observacao ? `
+                                    <div class="info-box" style="background: rgba(255, 165, 2, 0.1); border-color: rgba(255, 165, 2, 0.3); border-left: 4px solid #ffa502;">
+                                        <div class="info-box-header">
+                                            <i class="fas fa-comment text-orange-400"></i>
+                                            <span class="info-box-title text-orange-300">Observação</span>
+                                        </div>
+                                        <div class="text-sm text-gray-300 mt-2 leading-relaxed">${extintor.observacao}</div>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                                
+                                <div class="action-buttons">
+                                    <!-- Botão de Manutenção -->
+                                    <div class="maintenance-button">
+                                        <button onclick="toggleManutencao('${extintor.id}')" 
+                                                class="${extintor.emManutencao === 'true' ? 'btn-maintenance-active' : 'btn-maintenance'} w-full py-2 px-3 rounded-lg font-semibold transition-all text-sm flex items-center justify-center space-x-2">
+                                            <i class="fas ${extintor.emManutencao === 'true' ? 'fa-tools' : 'fa-wrench'}"></i>
+                                            <span>${extintor.emManutencao === 'true' ? 'Em Manutenção' : 'Marcar Manutenção'}</span>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Botões de Ação -->
+                                    <div class="button-grid">
+                                        <button onclick="openHistoricoModal('${extintor.id}')" 
+                                                class="btn-purple py-2 px-2 rounded-lg font-semibold transition-all text-xs flex items-center justify-center space-x-1">
+                                            <i class="fas fa-history"></i>
+                                            <span class="hidden sm:inline">Histórico</span>
+                                        </button>
+                                        <button onclick="downloadQRCode('${extintor.id}')" 
+                                                class="btn-success py-2 px-2 rounded-lg font-semibold transition-all text-xs flex items-center justify-center space-x-1">
+                                            <i class="fas fa-qrcode"></i>
+                                            <span class="hidden sm:inline">QR Code</span>
+                                        </button>
+                                        <button onclick="openModal('${extintor.id}')" 
+                                                class="btn-info py-2 px-2 rounded-lg font-semibold transition-all text-xs flex items-center justify-center space-x-1">
+                                            <i class="fas fa-edit"></i>
+                                            <span class="hidden sm:inline">Editar</span>
+                                        </button>
+                                        <button onclick="deleteExtintor('${extintor.id}')" 
+                                                class="btn-primary py-2 px-2 rounded-lg font-semibold transition-all text-xs flex items-center justify-center space-x-1">
+                                            <i class="fas fa-trash"></i>
+                                            <span class="hidden sm:inline">Excluir</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                // Gerar QR codes para cada extintor após renderizar
+                setTimeout(() => {
+                    filteredExtintores.forEach(extintor => {
+                        generateQRCodeForCard(extintor.id);
+                    });
+                }, 100);
+            }
+        }
+
+        // Função para gerar QR code no card
+        async function generateQRCodeForCard(extintorId) {
+            try {
+                const container = document.getElementById(`qr-${extintorId}`);
+                if (!container) return;
+                
+                const extintor = extintores.find(e => e.id === extintorId);
+                if (!extintor) return;
+                
+                // QR Code padrão contém apenas o ID do extintor
+                const qrData = extintor.id;
+                
+                // Tentar usar QRCode.js primeiro
+                if (typeof QRCode !== 'undefined' && QRCode.toCanvas) {
+                    const canvas = document.createElement('canvas');
+                    await QRCode.toCanvas(canvas, qrData, {
+                        width: 60,
+                        height: 60,
+                        margin: 1,
+                        color: {
+                            dark: '#000000',
+                            light: '#FFFFFF'
+                        },
+                        errorCorrectionLevel: 'M'
+                    });
+                    
+                    container.innerHTML = '';
+                    container.appendChild(canvas);
+                } else {
+                    // Fallback: usar API externa
+                    try {
+                        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=60x60&data=${encodeURIComponent(qrData)}`;
+                        
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        
+                        img.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            canvas.width = 60;
+                            canvas.height = 60;
+                            
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, 60, 60);
+                            ctx.drawImage(img, 0, 0, 60, 60);
+                            
+                            container.innerHTML = '';
+                            container.appendChild(canvas);
+                        };
+                        
+                        img.onerror = function() {
+                            // Fallback final: QR Code simples
+                            createSimpleCardQR(container, extintor);
+                        };
+                        
+                        img.src = qrUrl;
+                    } catch (error) {
+                        createSimpleCardQR(container, extintor);
+                    }
+                }
+                
+                // Tooltip simples
+                container.title = `QR Code Extintor #${extintor.numero}`;
+                
+            } catch (error) {
+                console.error('Erro ao gerar QR Code:', error);
+                const container = document.getElementById(`qr-${extintorId}`);
+                if (container) {
+                    const extintor = extintores.find(e => e.id === extintorId);
+                    createSimpleCardQR(container, extintor);
+                }
+            }
+        }
+
+        function createSimpleCardQR(container, extintor) {
+            container.innerHTML = `
+                <div style="width: 100%; height: 100%; background: white; border: 2px solid #333; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 7px; text-align: center; color: #333; font-weight: bold;">
+                    <div style="font-size: 8px;">📱</div>
+                    <div>#${extintor?.numero || '?'}</div>
+                    <div style="font-size: 6px;">QR</div>
+                </div>
+            `;
+        }
+        
+
+
+        function getFilteredExtintores() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const tipoFilter = document.getElementById('filterTipo').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            return extintores.filter(extintor => {
+                const matchSearch = !search || 
+                    extintor.numero.toLowerCase().includes(search) ||
+                    extintor.localizacao.toLowerCase().includes(search) ||
+                    extintor.tipo.toLowerCase().includes(search);
+                
+                const matchTipo = !tipoFilter || extintor.tipo === tipoFilter;
+                
+                const status = getStatus(extintor.proximaManutencao);
+                const matchStatus = !statusFilter || status === statusFilter;
+                
+                return matchSearch && matchTipo && matchStatus;
+            });
+        }
+
+        function filterExtintores() {
+            loadExtintores();
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterTipo').value = '';
+            document.getElementById('filterStatus').value = '';
+            loadExtintores();
+        }
+
+        function updateDashboard() {
+            const total = extintores.length;
+            let vencidos = 0, proximos = 0, emDia = 0;
+
+            extintores.forEach(extintor => {
+                const status = getStatus(extintor.proximaManutencao);
+                switch(status) {
+                    case 'vencido': vencidos++; break;
+                    case 'proximo': proximos++; break;
+                    case 'ok': emDia++; break;
+                }
+            });
+
+            document.getElementById('totalExtintores').textContent = total;
+            document.getElementById('totalVencidos').textContent = vencidos;
+            document.getElementById('totalProximos').textContent = proximos;
+            document.getElementById('totalEmDia').textContent = emDia;
+        }
+
+        // Funções do Scanner QR
+        function openScannerModal() {
+            const modal = document.getElementById('scannerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Verificar se a biblioteca está carregada
+            if (typeof Html5QrcodeScanner === 'undefined') {
+                document.getElementById('qr-reader').innerHTML = `
+                    <div class="bg-red-900 bg-opacity-30 border border-red-500 p-4 rounded-lg text-center">
+                        <i class="fas fa-exclamation-triangle text-red-400 text-2xl mb-2"></i>
+                        <p class="text-red-300">Scanner não disponível</p>
+                        <p class="text-red-400 text-sm">Biblioteca não carregada</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Inicializar scanner
+            try {
+                html5QrcodeScanner = new Html5QrcodeScanner(
+                    "qr-reader",
+                    { 
+                        fps: 10, 
+                        qrbox: { width: 250, height: 250 },
+                        aspectRatio: 1.0,
+                        rememberLastUsedCamera: true,
+                        showTorchButtonIfSupported: true
+                    },
+                    false
+                );
+                
+                html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+            } catch (error) {
+                console.error('Erro ao inicializar scanner:', error);
+                document.getElementById('qr-reader').innerHTML = `
+                    <div class="bg-red-900 bg-opacity-30 border border-red-500 p-4 rounded-lg text-center">
+                        <i class="fas fa-exclamation-triangle text-red-400 text-2xl mb-2"></i>
+                        <p class="text-red-300">Erro ao inicializar scanner</p>
+                        <p class="text-red-400 text-sm">Verifique as permissões da câmera</p>
+                    </div>
+                `;
+            }
+        }
+
+        function closeScannerModal() {
+            const modal = document.getElementById('scannerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            
+            if (html5QrcodeScanner) {
+                try {
+                    html5QrcodeScanner.clear();
+                } catch (error) {
+                    console.log('Scanner já limpo');
+                }
+                html5QrcodeScanner = null;
+            }
+            
+            // Reset completo
+            document.getElementById('scanResult').classList.add('hidden');
+            scannedExtintorId = null;
+            scanProcessing = false; // Reset da flag
+            
+            // Limpar conteúdo do scanner
+            document.getElementById('qr-reader').innerHTML = '';
+        }
+
+        let scanProcessing = false; // Flag para evitar múltiplas detecções
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // Evitar processamento múltiplo
+            if (scanProcessing) return;
+            scanProcessing = true;
+            
+            // Parar o scanner imediatamente
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear();
+                html5QrcodeScanner = null;
+            }
+            
+            // Buscar extintor pelo ID (QR Code contém apenas o ID)
+            let extintor = extintores.find(e => e.id === decodedText);
+            
+            // Se não encontrou pelo ID, tentar buscar pelo número
+            if (!extintor) {
+                extintor = extintores.find(e => e.numero === decodedText);
+            }
+            
+            // Se ainda não encontrou, tentar buscar por texto que contenha o número
+            if (!extintor) {
+                const numeroMatch = decodedText.match(/\d+/);
+                if (numeroMatch) {
+                    extintor = extintores.find(e => e.numero === numeroMatch[0]);
+                }
+            }
+            
+            if (extintor) {
+                // Fechar modal do scanner
+                closeScannerModal();
+                
+                // Pequeno delay para garantir que o modal anterior fechou
+                setTimeout(() => {
+                    showExtintorModal(extintor);
+                    scanProcessing = false;
+                }, 200);
+            } else {
+                // QR Code não reconhecido - mostrar erro uma única vez
+                let displayText = decodedText;
+                if (decodedText.length > 50) {
+                    displayText = decodedText.substring(0, 50) + '...';
+                }
+                
+                document.getElementById('scanResultContent').innerHTML = `
+                    <div class="text-red-400">
+                        <strong>❌ QR Code não reconhecido</strong><br>
+                        <div class="text-xs mt-2 p-2 bg-gray-800 rounded break-all">
+                            ${displayText}
+                        </div>
+                        <div class="text-xs mt-2 text-gray-400">
+                            Este QR Code não corresponde a nenhum extintor cadastrado no sistema.
+                        </div>
+                    </div>
+                `;
+                document.getElementById('scanResult').classList.remove('hidden');
+                scanProcessing = false;
+            }
+        }
+
+        function onScanFailure(error) {
+            // Ignorar erros de scan (muito verboso)
+        }
+
+        function showExtintorModal(extintor) {
+            const modal = document.getElementById('extintorInfoModal');
+            const content = document.getElementById('extintorInfoContent');
+            
+            const status = getStatus(extintor.proximaManutencao);
+            const statusText = getStatusText(status);
+            const diasRestantes = getDiasRestantes(extintor.proximaManutencao);
+            
+            let statusColor = '#4caf50';
+            let statusIcon = '✅';
+            let statusBg = 'bg-green-900 bg-opacity-30 border-green-500';
+            
+            if (status === 'vencido') {
+                statusColor = '#f44336';
+                statusIcon = '🚨';
+                statusBg = 'bg-red-900 bg-opacity-30 border-red-500';
+            } else if (status === 'proximo') {
+                statusColor = '#ff9800';
+                statusIcon = '⚠️';
+                statusBg = 'bg-yellow-900 bg-opacity-30 border-yellow-500';
+            }
+            
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <!-- Status Principal -->
+                    <div class="${statusBg} border p-4 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-white font-bold text-lg">Extintor #${extintor.numero}</h3>
+                            <span style="color: ${statusColor}; font-size: 1.5em;">${statusIcon}</span>
+                        </div>
+                        <div class="text-white font-semibold" style="color: ${statusColor};">
+                            Status: ${statusText}
+                        </div>
+                        ${status === 'vencido' ? `<div class="text-red-300 text-sm mt-1">⚠️ Vencido há ${Math.abs(diasRestantes)} dias</div>` : ''}
+                        ${status === 'proximo' ? `<div class="text-yellow-300 text-sm mt-1">🔔 Vence em ${diasRestantes} dias</div>` : ''}
+                    </div>
+                    
+                    <!-- Informações Básicas -->
+                    <div class="bg-gray-700 bg-opacity-50 p-4 rounded-lg">
+                        <h4 class="text-white font-semibold mb-3 flex items-center">
+                            <i class="fas fa-info-circle mr-2 text-blue-400"></i>
+                            Informações Básicas
+                        </h4>
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <span class="text-gray-400">Localização:</span>
+                                <div class="text-white font-medium">${extintor.localizacao}</div>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Tipo:</span>
+                                <div class="text-white font-medium">${extintor.tipo}</div>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Peso:</span>
+                                <div class="text-white font-medium">${extintor.kg}kg</div>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Carga:</span>
+                                <div class="text-white font-medium">${extintor.carga}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status do Lacre -->
+                    <div class="bg-gray-700 bg-opacity-50 p-4 rounded-lg">
+                        <h4 class="text-white font-semibold mb-3 flex items-center">
+                            <i class="fas ${extintor.lacrado === 'Sim' ? 'fa-lock text-green-400' : 'fa-unlock text-red-400'} mr-2"></i>
+                            Condição do Lacre
+                        </h4>
+                        <div class="flex items-center space-x-2">
+                            <span class="${extintor.lacrado === 'Sim' ? 'text-green-400' : 'text-red-400'} font-bold">
+                                ${extintor.lacrado === 'Sim' ? '🔒 LACRADO' : '🔓 NÃO LACRADO'}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Manutenções -->
+                    <div class="bg-gray-700 bg-opacity-50 p-4 rounded-lg">
+                        <h4 class="text-white font-semibold mb-3 flex items-center">
+                            <i class="fas fa-calendar-alt mr-2 text-purple-400"></i>
+                            Histórico de Manutenção
+                        </h4>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Última Manutenção:</span>
+                                <span class="text-white font-medium">${new Date(extintor.ultimaManutencao).toLocaleDateString('pt-BR')}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Próxima Manutenção:</span>
+                                <span class="text-white font-medium">${new Date(extintor.proximaManutencao).toLocaleDateString('pt-BR')}</span>
+                            </div>
+                            ${extintor.responsavel ? `
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Responsável:</span>
+                                <span class="text-white font-medium">${extintor.responsavel}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    
+                    ${extintor.observacao ? `
+                    <!-- Observações -->
+                    <div class="bg-orange-900 bg-opacity-30 border-l-4 border-orange-500 p-4 rounded-r-lg">
+                        <h4 class="text-orange-300 font-semibold mb-2 flex items-center">
+                            <i class="fas fa-comment mr-2"></i>
+                            Observações
+                        </h4>
+                        <p class="text-gray-300 text-sm">${extintor.observacao}</p>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            // Configurar botão de editar
+            document.getElementById('editExtintorFromModal').onclick = function() {
+                closeExtintorInfoModal();
+                openModal(extintor.id);
+            };
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        
+        function closeExtintorInfoModal() {
+            document.getElementById('extintorInfoModal').classList.add('hidden');
+            document.getElementById('extintorInfoModal').classList.remove('flex');
+        }
+
+        function editScannedExtintor() {
+            if (scannedExtintorId) {
+                closeScannerModal();
+                openModal(scannedExtintorId);
+            }
+        }
+
+        function resetScanner() {
+            document.getElementById('scanResult').classList.add('hidden');
+            scannedExtintorId = null;
+            scanProcessing = false; // Reset da flag
+            
+            // Limpar scanner anterior se existir
+            if (html5QrcodeScanner) {
+                try {
+                    html5QrcodeScanner.clear();
+                } catch (error) {
+                    console.log('Scanner já limpo');
+                }
+                html5QrcodeScanner = null;
+            }
+            
+            // Verificar se a biblioteca está disponível
+            if (typeof Html5QrcodeScanner === 'undefined') {
+                document.getElementById('qr-reader').innerHTML = `
+                    <div class="bg-red-900 bg-opacity-30 border border-red-500 p-4 rounded-lg text-center">
+                        <i class="fas fa-exclamation-triangle text-red-400 text-2xl mb-2"></i>
+                        <p class="text-red-300">Scanner não disponível</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Reiniciar scanner
+            try {
+                html5QrcodeScanner = new Html5QrcodeScanner(
+                    "qr-reader",
+                    { 
+                        fps: 10, 
+                        qrbox: { width: 250, height: 250 },
+                        aspectRatio: 1.0,
+                        rememberLastUsedCamera: true,
+                        showTorchButtonIfSupported: true
+                    },
+                    false
+                );
+                
+                html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+            } catch (error) {
+                console.error('Erro ao reinicializar scanner:', error);
+                document.getElementById('qr-reader').innerHTML = `
+                    <div class="bg-yellow-900 bg-opacity-30 border border-yellow-500 p-4 rounded-lg text-center">
+                        <i class="fas fa-exclamation-triangle text-yellow-400 text-2xl mb-2"></i>
+                        <p class="text-yellow-300">Erro ao reinicializar</p>
+                        <p class="text-yellow-400 text-sm">Feche e abra o scanner novamente</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Funções dos QR Codes
+        async function generateQRCode(extintorId) {
+            try {
+                const extintor = extintores.find(e => e.id === extintorId);
+                if (!extintor) {
+                    throw new Error('Extintor não encontrado');
+                }
+                
+                // QR Code padrão contém apenas o ID do extintor
+                const qrData = extintor.id;
+                
+                // Tentar usar QRCode.js primeiro
+                if (typeof QRCode !== 'undefined' && QRCode.toCanvas) {
+                    const canvas = document.createElement('canvas');
+                    await QRCode.toCanvas(canvas, qrData, {
+                        width: 200,
+                        margin: 2,
+                        color: {
+                            dark: '#000000',
+                            light: '#FFFFFF'
+                        },
+                        errorCorrectionLevel: 'M'
+                    });
+                    return canvas;
+                }
+                
+                // Fallback: usar API externa para gerar QR Code
+                return await generateQRCodeFallback(qrData, 200);
+                
+            } catch (error) {
+                console.error('Erro ao gerar QR Code:', error);
+                // Último fallback: criar um canvas simples com informações
+                return createSimpleQRCanvas(extintorId);
+            }
+        }
+
+        async function generateQRCodeFallback(data, size = 200) {
+            try {
+                // Usar API pública para gerar QR Code
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(data)}`;
+                
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = size;
+                        canvas.height = size;
+                        
+                        // Fundo branco
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, size, size);
+                        
+                        // Desenhar QR Code
+                        ctx.drawImage(img, 0, 0, size, size);
+                        
+                        resolve(canvas);
+                    };
+                    
+                    img.onerror = function() {
+                        reject(new Error('Falha ao carregar QR Code da API'));
+                    };
+                    
+                    img.src = qrUrl;
+                });
+            } catch (error) {
+                throw new Error('API de QR Code não disponível');
+            }
+        }
+
+        function createSimpleQRCanvas(extintorId) {
+            const extintor = extintores.find(e => e.id === extintorId);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = 200;
+            canvas.height = 200;
+            
+            // Fundo branco
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, 200, 200);
+            
+            // Borda
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(10, 10, 180, 180);
+            
+            // Texto
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            
+            ctx.fillText('QR CODE', 100, 40);
+            ctx.fillText(`Extintor #${extintor.numero}`, 100, 70);
+            
+            ctx.font = '12px Arial';
+            ctx.fillText(extintor.localizacao, 100, 100);
+            ctx.fillText(`${extintor.tipo}`, 100, 120);
+            ctx.fillText(`${extintor.kg}kg`, 100, 140);
+            
+            ctx.font = '10px Arial';
+            ctx.fillText(`ID: ${extintor.id}`, 100, 170);
+            
+            return canvas;
+        }
+        
+
+
+        async function downloadQRCode(extintorId) {
+            const extintor = extintores.find(e => e.id === extintorId);
+            if (!extintor) return;
+            
+            const canvas = await generateQRCode(extintorId);
+            if (!canvas) return;
+            
+            // Criar canvas maior com informações
+            const finalCanvas = document.createElement('canvas');
+            const ctx = finalCanvas.getContext('2d');
+            
+            finalCanvas.width = 300;
+            finalCanvas.height = 350;
+            
+            // Fundo branco
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+            
+            // Desenhar QR Code
+            ctx.drawImage(canvas, 50, 50, 200, 200);
+            
+            // Adicionar texto
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            
+            ctx.fillText(`Extintor #${extintor.numero}`, 150, 30);
+            ctx.font = '12px Arial';
+            ctx.fillText(extintor.localizacao, 150, 270);
+            ctx.fillText(`${extintor.tipo} - ${extintor.kg}kg`, 150, 290);
+            
+            // Download
+            const link = document.createElement('a');
+            link.download = `qrcode-extintor-${extintor.numero}.png`;
+            link.href = finalCanvas.toDataURL();
+            link.click();
+        }
+
+        async function generateAllQRCodes() {
+            if (extintores.length === 0) {
+                alert('Nenhum extintor cadastrado!');
+                return;
+            }
+            
+            const zip = new JSZip();
+            
+            for (const extintor of extintores) {
+                const canvas = await generateQRCode(extintor.id);
+                if (!canvas) continue;
+                
+                // Criar canvas com informações
+                const finalCanvas = document.createElement('canvas');
+                const ctx = finalCanvas.getContext('2d');
+                
+                finalCanvas.width = 300;
+                finalCanvas.height = 350;
+                
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+                
+                ctx.drawImage(canvas, 50, 50, 200, 200);
+                
+                ctx.fillStyle = '#000000';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                
+                ctx.fillText(`Extintor #${extintor.numero}`, 150, 30);
+                ctx.font = '12px Arial';
+                ctx.fillText(extintor.localizacao, 150, 270);
+                ctx.fillText(`${extintor.tipo} - ${extintor.kg}kg`, 150, 290);
+                
+                // Adicionar ao ZIP
+                const dataUrl = finalCanvas.toDataURL();
+                const base64Data = dataUrl.split(',')[1];
+                zip.file(`extintor-${extintor.numero}.png`, base64Data, {base64: true});
+            }
+            
+            // Gerar e baixar ZIP
+            const content = await zip.generateAsync({type: 'blob'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(content);
+            link.download = `qrcodes-extintores-${new Date().toISOString().split('T')[0]}.zip`;
+            link.click();
+        }
+
+        function toggleManutencao(extintorId) {
+            const extintor = extintores.find(e => e.id === extintorId);
+            if (!extintor) return;
+            
+            const novoStatus = extintor.emManutencao === 'true' ? 'false' : 'true';
+            extintor.emManutencao = novoStatus;
+            
+            const agora = new Date().toISOString().split('T')[0];
+            const agoraHora = new Date().toLocaleString('pt-BR');
+            
+            // Adicionar ao histórico
+            addHistoricoEntry(extintorId, {
+                data: agora,
+                hora: agoraHora,
+                tipo: novoStatus === 'true' ? 'manutencao' : 'edicao',
+                responsavel: 'Sistema',
+                observacao: novoStatus === 'true' ? 
+                    'Extintor marcado como "Em Manutenção"' : 
+                    'Extintor retornou ao status normal',
+                detalhes: {
+                    ultimaManutencao: extintor.ultimaManutencao,
+                    proximaManutencao: extintor.proximaManutencao,
+                    status: novoStatus === 'true' ? 'Em Manutenção' : getStatusText(getStatus(extintor.proximaManutencao))
+                }
+            });
+            
+            localStorage.setItem('extintores', JSON.stringify(extintores));
+            localStorage.setItem('historico', JSON.stringify(historico));
+            loadExtintores();
+            updateDashboard();
+        }
+
+        function generateReport() {
+            // Preparar dados do relatório
+            document.getElementById('reportDate').textContent = new Date().toLocaleDateString('pt-BR', {
+                year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+
+            const total = extintores.length;
+            let vencidos = 0, proximos = 0, emDia = 0;
+            const extintoresVencidos = [];
+            const extintoresProximos = [];
+            const extintoresEmDia = [];
+
+            extintores.forEach(extintor => {
+                const status = getStatus(extintor.proximaManutencao);
+                const diasRestantes = getDiasRestantes(extintor.proximaManutencao);
+                const extintorComStatus = { ...extintor, status, diasRestantes };
+                
+                switch(status) {
+                    case 'vencido': 
+                        vencidos++; 
+                        extintoresVencidos.push(extintorComStatus);
+                        break;
+                    case 'proximo': 
+                        proximos++; 
+                        extintoresProximos.push(extintorComStatus);
+                        break;
+                    case 'ok': 
+                        emDia++; 
+                        extintoresEmDia.push(extintorComStatus);
+                        break;
+                }
+            });
+
+            // Atualizar números do resumo
+            document.getElementById('reportTotal').textContent = total;
+            document.getElementById('reportVencidos').textContent = vencidos;
+            document.getElementById('reportProximos').textContent = proximos;
+            document.getElementById('reportEmDia').textContent = emDia;
+
+            // Gerar tabela completa dos extintores
+            const cardsList = document.getElementById('reportCardsList');
+            
+            // Combinar todos os extintores ordenados por status (vencidos primeiro)
+            const todosExtintores = [...extintoresVencidos, ...extintoresProximos, ...extintoresEmDia];
+            
+            let tableHTML = `
+                <div style="margin: 20px 0;">
+                    <h3 style="color: #2c3e50; font-size: 18px; font-weight: bold; margin-bottom: 15px; border-bottom: 2px solid #3498db; padding-bottom: 8px;">
+                        📋 Lista Completa de Extintores
+                    </h3>
+                    
+                    <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 30px;">
+                        <thead>
+                            <tr style="background: linear-gradient(135deg, #2c3e50, #34495e); color: white;">
+                                <th style="padding: 12px 8px; text-align: left; border: 1px solid #34495e; font-weight: bold;">Nº</th>
+                                <th style="padding: 12px 8px; text-align: left; border: 1px solid #34495e; font-weight: bold;">Localização</th>
+                                <th style="padding: 12px 8px; text-align: left; border: 1px solid #34495e; font-weight: bold;">Tipo</th>
+                                <th style="padding: 12px 8px; text-align: center; border: 1px solid #34495e; font-weight: bold;">Peso</th>
+                                <th style="padding: 12px 8px; text-align: center; border: 1px solid #34495e; font-weight: bold;">Carga</th>
+                                <th style="padding: 12px 8px; text-align: center; border: 1px solid #34495e; font-weight: bold;">Lacre</th>
+                                <th style="padding: 12px 8px; text-align: center; border: 1px solid #34495e; font-weight: bold;">Última Manutenção</th>
+                                <th style="padding: 12px 8px; text-align: center; border: 1px solid #34495e; font-weight: bold;">Próxima Manutenção</th>
+                                <th style="padding: 12px 8px; text-align: center; border: 1px solid #34495e; font-weight: bold;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            todosExtintores.forEach((extintor, index) => {
+                const statusText = getStatusText(extintor.status);
+                let statusBadge = '';
+                let rowBg = index % 2 === 0 ? '#f8f9fa' : '#ffffff';
+                
+                if (extintor.status === 'vencido') {
+                    statusBadge = '<span style="background: #e74c3c; color: white; padding: 4px 8px; border-radius: 12px; font-size: 9px; font-weight: bold;">🚨 VENCIDO</span>';
+                    rowBg = '#fdf2f2';
+                } else if (extintor.status === 'proximo') {
+                    statusBadge = `<span style="background: #f39c12; color: white; padding: 4px 8px; border-radius: 12px; font-size: 9px; font-weight: bold;">⚠️ ${extintor.diasRestantes}d</span>`;
+                    rowBg = '#fef9e7';
+                } else {
+                    statusBadge = '<span style="background: #27ae60; color: white; padding: 4px 8px; border-radius: 12px; font-size: 9px; font-weight: bold;">✅ EM DIA</span>';
+                }
+                
+                // Verificar se está em manutenção
+                if (extintor.emManutencao === 'true') {
+                    statusBadge = '<span style="background: #3498db; color: white; padding: 4px 8px; border-radius: 12px; font-size: 9px; font-weight: bold;">🔧 MANUTENÇÃO</span>';
+                    rowBg = '#ebf3fd';
+                }
+                
+                tableHTML += `
+                    <tr style="background: ${rowBg};">
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; text-align: center; font-weight: bold; color: #2c3e50;">${extintor.numero}</td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; color: #2c3e50; font-weight: 500;">${extintor.localizacao}</td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; color: #2c3e50;">${extintor.tipo}</td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; text-align: center; color: #2c3e50; font-weight: 500;">${extintor.kg}kg</td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; text-align: center; color: #2c3e50;">${extintor.carga}</td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; text-align: center;">
+                            <span style="color: ${extintor.lacrado === 'Sim' ? '#27ae60' : '#e74c3c'}; font-weight: bold;">
+                                ${extintor.lacrado === 'Sim' ? '🔒' : '🔓'} ${extintor.lacrado}
+                            </span>
+                        </td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; text-align: center; color: #2c3e50; font-size: 10px;">${new Date(extintor.ultimaManutencao).toLocaleDateString('pt-BR')}</td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; text-align: center; color: #2c3e50; font-size: 10px;">${new Date(extintor.proximaManutencao).toLocaleDateString('pt-BR')}</td>
+                        <td style="padding: 10px 8px; border: 1px solid #ddd; text-align: center;">${statusBadge}</td>
+                    </tr>
+                `;
+                
+                // Adicionar linha de observação se existir
+                if (extintor.observacao) {
+                    tableHTML += `
+                        <tr style="background: ${rowBg};">
+                            <td style="padding: 6px 8px; border: 1px solid #ddd; border-top: none; font-size: 9px; color: #7f8c8d; font-style: italic;" colspan="9">
+                                💬 <strong>Obs:</strong> ${extintor.observacao}
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+            
+            tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Resumo por Status -->
+                <div style="margin: 30px 0;">
+                    <h3 style="color: #2c3e50; font-size: 18px; font-weight: bold; margin-bottom: 15px; border-bottom: 2px solid #e74c3c; padding-bottom: 8px;">
+                        📊 Resumo por Status
+                    </h3>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                        <div style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 24px; font-weight: bold; margin-bottom: 5px;">${vencidos}</div>
+                            <div style="font-size: 12px; opacity: 0.9;">🚨 Vencidos</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #f39c12, #e67e22); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 24px; font-weight: bold; margin-bottom: 5px;">${proximos}</div>
+                            <div style="font-size: 12px; opacity: 0.9;">⚠️ Próximos (30 dias)</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 24px; font-weight: bold; margin-bottom: 5px;">${emDia}</div>
+                            <div style="font-size: 12px; opacity: 0.9;">✅ Em Dia</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #34495e, #2c3e50); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 24px; font-weight: bold; margin-bottom: 5px;">${total}</div>
+                            <div style="font-size: 12px; opacity: 0.9;">🔥 Total</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Observações Importantes -->
+                ${vencidos > 0 || proximos > 0 ? `
+                <div style="margin: 30px 0;">
+                    <h3 style="color: #e74c3c; font-size: 18px; font-weight: bold; margin-bottom: 15px; border-bottom: 2px solid #e74c3c; padding-bottom: 8px;">
+                        ⚠️ Ações Necessárias
+                    </h3>
+                    
+                    ${vencidos > 0 ? `
+                    <div style="background: #fdf2f2; border-left: 4px solid #e74c3c; padding: 15px; margin-bottom: 15px; border-radius: 0 8px 8px 0;">
+                        <h4 style="color: #e74c3c; font-size: 14px; font-weight: bold; margin: 0 0 10px 0;">🚨 Extintores Vencidos (${vencidos})</h4>
+                        <p style="color: #721c24; font-size: 12px; margin: 0; line-height: 1.4;">
+                            Estes extintores estão com a manutenção vencida e precisam de atenção imediata. 
+                            Realize a manutenção o mais rápido possível para garantir a segurança.
+                        </p>
+                    </div>
+                    ` : ''}
+                    
+                    ${proximos > 0 ? `
+                    <div style="background: #fef9e7; border-left: 4px solid #f39c12; padding: 15px; margin-bottom: 15px; border-radius: 0 8px 8px 0;">
+                        <h4 style="color: #f39c12; font-size: 14px; font-weight: bold; margin: 0 0 10px 0;">⚠️ Manutenção Próxima (${proximos})</h4>
+                        <p style="color: #b7950b; font-size: 12px; margin: 0; line-height: 1.4;">
+                            Estes extintores precisarão de manutenção nos próximos 30 dias. 
+                            Programe a manutenção preventiva para evitar vencimentos.
+                        </p>
+                    </div>
+                    ` : ''}
+                </div>
+                ` : ''}
+            `;
+            
+            cardsList.innerHTML = tableHTML;
+
+            // Gerar PDF usando html2canvas + jsPDF
+            const reportContent = document.getElementById('reportContent');
+            reportContent.style.display = 'block';
+
+            html2canvas(reportContent, {
+                scale: 1.5,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                width: reportContent.scrollWidth,
+                height: reportContent.scrollHeight,
+                onclone: function(clonedDoc) {
+                    // Garantir que o conteúdo clonado seja visível
+                    const clonedContent = clonedDoc.getElementById('reportContent');
+                    if (clonedContent) {
+                        clonedContent.style.display = 'block';
+                        clonedContent.style.visibility = 'visible';
+                    }
+                }
+            }).then(canvas => {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const imgWidth = 210; // A4 width in mm
+                const pageHeight = 295; // A4 height in mm
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                // Adicionar primeira página
+                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+
+                // Adicionar páginas adicionais se necessário
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+
+                // Salvar PDF
+                const fileName = `relatorio-extintores-${new Date().toISOString().split('T')[0]}.pdf`;
+                pdf.save(fileName);
+                
+                // Ocultar conteúdo novamente
+                reportContent.style.display = 'none';
+            }).catch(error => {
+                console.error('Erro ao gerar PDF:', error);
+                alert('Erro ao gerar relatório PDF. Tente novamente.');
+                reportContent.style.display = 'none';
+            });
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98eaa48d7633f1a7',t:'MTc2MDQ4MjMwMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
